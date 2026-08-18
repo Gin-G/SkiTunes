@@ -16,6 +16,18 @@ rollout:
   autoPromotionEnabled: true
 db:
   name: skitunes-pgdb
+  # Bounds added 2026-08-18. Observed 24h peak working set across the
+  # instances was 60Mi (postgres on shared_buffers=128MB, work_mem=4MB),
+  # so the 256Mi request sits above real usage and the 1Gi limit leaves
+  # headroom for vacuum, index builds and query bursts. CPU limit is loose
+  # on purpose: throttling a database is worse than the overcommit.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
   app:
     name: skitunes
     owner: skitunes
