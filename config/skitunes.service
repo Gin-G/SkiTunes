@@ -1,0 +1,17 @@
+[Unit]
+Description=SkiTunes (gunicorn, behind nginx)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/SkiTunes/skitunes
+# Secrets live here, root-only (chmod 600). See skitunes.env.example.
+EnvironmentFile=/etc/skitunes.env
+ExecStart=/home/ubuntu/SkiTunes/skitunes/skitunes/bin/gunicorn --workers 2 --bind 127.0.0.1:8000 --access-logfile - wsgi:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

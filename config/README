@@ -1,3 +1,18 @@
+# Oracle VM deploy (skimoviesongs.com)
+
+The live site runs on the Oracle VM as the systemd service `skitunes`
+(gunicorn on 127.0.0.1:8000 behind nginx + certbot). It starts on boot.
+
+- Unit file: `config/skitunes.service` -> `/etc/systemd/system/skitunes.service`
+- Secrets: `/etc/skitunes.env` (root-only), template in `config/skitunes.env.example`
+- Deploys: `config/rebuild.sh` (`install`, `deploy <ref>`, `restart`, `status`)
+- Logs: `journalctl -u skitunes`
+
+The VM's SQLite DB uses the old schema, so only deploy refs that match it
+(currently 866bc81). See the warning at the top of rebuild.sh.
+
+---
+
 # New Setup Guide
 
 git clone https://github.com/Gin-G/SkiTunes.git
