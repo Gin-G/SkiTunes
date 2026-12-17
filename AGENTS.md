@@ -6,7 +6,7 @@ Project status, goals and the open to-do list live in [IDEA.md](IDEA.md). The Id
 
 ## Stack
 
-- Python 3.10, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-Mail, Flask-WTF
+- Python 3.12, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-Login, Flask-Mail, Flask-WTF
 - Google OAuth (oauthlib) + local email/password; Spotify OAuth + Web API
 - Jinja2 templates + vanilla JS
 - SQLite in dev, PostgreSQL via CloudNativePG in prod
@@ -41,7 +41,7 @@ TODO                          legacy feature checklist; use IDEA.md instead
 
 ```
 cd skitunes
-python3.10 -m venv .venv && . .venv/bin/activate
+python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -53,7 +53,7 @@ Env vars read by the app: `FLASK_SECRET`, `DATABASE_URL` (defaults to `sqlite://
 docker build -t skitunes-app .
 ```
 
-The Dockerfile copies `skitunes/` and runs `python3 wsgi.py` (Flask dev server on 8000, not gunicorn).
+The Dockerfile (python:3.12-slim) copies `skitunes/` to `/app` and runs gunicorn on 8000 (2 workers x 4 threads).
 
 ## Test
 
@@ -91,8 +91,11 @@ flask run
 
 ## Gotchas
 
-- Both workflows fire on the same paths. `build_image.yaml` is a stale duplicate pushing `ncging/skitunes` (open to-do to delete it).
+- `build_and_deploy.yaml` runs on pushes to `main` only: it always checks out main and commits the new image tag back to it.
 - CI commits back to `main` on every build; pull before pushing.
+- Every browse/search/filter page goes through `skitunes/main/search.py` (`search_query()`): case-insensitive, combinable filters, paginated. The old `/skitunes/filter*` URLs redirect to `/skitunes/search`.
+- Movies are shared by their songs (unique on name, year, company). Create them with `Movie.get_or_create()`, never `Movie(...)`.
+- To load the legacy VM SQLite DB into a fresh database: `flask db upgrade`, then `python3 load_legacy_data.py --sqlite <db> --csv SkiMovieSongs.csv` (merges movies, repairs comma-shifted rows, fixes mojibake).
 - `rollout.yaml` reads `.Values.replicaCount` (unset) rather than `.Values.webapp.replicaCount`. `webapp-deployment.yaml` also renders a plain Deployment with the same labels as the Rollout.
 - `helm-chart/templates/esos copy.yaml` is a stray duplicate ExternalSecret.
 - `FLASK_DEBUG` defaults to `1`, which also sets `OAUTHLIB_INSECURE_TRANSPORT=1`; prod must set `FLASK_DEBUG=0`.
