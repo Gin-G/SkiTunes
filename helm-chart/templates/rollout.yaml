@@ -22,6 +22,10 @@ spec:
       - name: {{ .Values.webapp.name }}
         image: {{ .Values.webapp.container.image }}
         env:
+        # Without this the app runs in debug mode: insecure OAuth transport
+        # and OAuth callbacks pointed at 127.0.0.1.
+        - name: FLASK_DEBUG
+          value: "0"
         - name: FLASK_SECRET
           valueFrom:
             secretKeyRef:

@@ -1,3 +1,6 @@
+{{- /* Only when the blue/green Rollout is off: both used to render, so two
+     sets of pods shared the app=skitunes selector behind the same Service. */}}
+{{- if not .Values.rollout.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -62,3 +65,4 @@ spec:
           requests:
             cpu: 100m
             memory: 128Mi
+{{- end }}

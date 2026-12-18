@@ -1,16 +1,40 @@
-from sqlalchemy import Integer, ForeignKey
+from sqlalchemy import Integer, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import relationship
 from skitunes import db
 
 
 class Movie(db.Model):
     __tablename__ = "movies"
+    __table_args__ = (
+        # One row per real movie; songs point at it. See get_or_create().
+        UniqueConstraint('movie_name', 'movie_year', 'movie_co', name='uq_movies_name_year_co'),
+    )
     movie_id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     movie_name = db.Column(db.String(200))
-    movie_year = db.Column(db.String(10))
-    movie_co = db.Column(db.String(200))
+    movie_year = db.Column(db.String(10), index=True)
+    movie_co = db.Column(db.String(200), index=True)
     movie_img_url = db.Column(db.String(500))
-    songs = relationship("ski_movie_song_info", back_populates="movie")
+    # Lazy on purpose: songs load their movie eagerly (below), and eager
+    # loading back the other way would pull every song of every movie shown.
+    songs = relationship("ski_movie_song_info", back_populates="movie",
+                         order_by="ski_movie_song_info.db_id")
+
+    @classmethod
+    def get_or_create(cls, movie_name, movie_year, movie_co, movie_img_url='None'):
+        """Return the existing movie with this name/year/company, or a new one.
+
+        Every place that adds songs must use this; constructing Movie() per
+        song creates duplicate movies and breaks the movie/year/company pages.
+        """
+        movie_name = (movie_name or 'Unknown').strip()
+        movie_year = str(movie_year or 'Unknown').strip()
+        movie_co = (movie_co or 'Unknown').strip()
+        movie = cls.query.filter_by(movie_name=movie_name, movie_year=movie_year,
+                                    movie_co=movie_co).first()
+        if movie is None:
+            movie = cls(movie_name, movie_year, movie_co, movie_img_url)
+            db.session.add(movie)
+        return movie
 
     def __init__(self, movie_name, movie_year, movie_co, movie_img_url):
         self.movie_name = movie_name
@@ -29,8 +53,10 @@ class ski_movie_song_info(db.Model):
     genres = db.Column(db.String(500))
     spotify_id = db.Column(db.String(500))
     skier_name = db.Column(db.String(500))
-    movie_id = db.Column(db.Integer, ForeignKey('movies.movie_id'))
-    movie = relationship("Movie", back_populates="songs")
+    movie_id = db.Column(db.Integer, ForeignKey('movies.movie_id'), index=True)
+    # Joined by default: every results row shows its movie, so loading it in
+    # the same query avoids one extra query per movie (N+1).
+    movie = relationship("Movie", back_populates="songs", lazy="joined", innerjoin=False)
     ski_type = db.Column(db.String(200))
     location = db.Column(db.String(500))
     video_link = db.Column(db.String(500))

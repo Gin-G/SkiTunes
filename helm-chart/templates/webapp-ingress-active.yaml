@@ -18,14 +18,23 @@ spec:
     - hosts:
       - {{ .Values.webapp.activeHost}}
       secretName: {{ .Values.webapp.activeHost}}-tls
+    {{- with .Values.webapp.publicHosts }}
+    - hosts:
+      {{- range . }}
+      - {{ . }}
+      {{- end }}
+      secretName: {{ first . }}-tls
+    {{- end }}
   rules:
-  - host: {{ .Values.webapp.activeHost }}
+  {{- range prepend (.Values.webapp.publicHosts | default list) .Values.webapp.activeHost }}
+  - host: {{ . }}
     http:
       paths:
-      - path: {{ .Values.webapp.path }}
+      - path: {{ $.Values.webapp.path }}
         pathType: Prefix
         backend:
           service:
-            name: {{ .Values.webapp.name }}-active
+            name: {{ $.Values.webapp.name }}-active
             port:
-              number: {{ .Values.webapp.container.port }}
+              number: {{ $.Values.webapp.container.port }}
+  {{- end }}

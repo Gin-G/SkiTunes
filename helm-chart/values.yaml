@@ -3,6 +3,14 @@ webapp:
   group: skitunes
   activeHost: skitunes.nickknows.net
   previewHost: skitunes-dev.nickknows.net
+  # The live site. Served by the same Ingress as activeHost, with one
+  # certificate for both names. The app 301s the bare domain to www, where
+  # the Google and Spotify OAuth callbacks are registered. Each name also
+  # needs a route in argo-k8s-stuff's cloudflared ConfigMap, and the zone
+  # must be in Cloudflare for external-dns and the DNS-01 challenge.
+  publicHosts:
+    - www.skimoviesongs.com
+    - skimoviesongs.com
   path: /
   replicaCount: 1
   container: 

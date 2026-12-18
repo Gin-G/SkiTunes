@@ -13,3 +13,5 @@ flask-bcrypt
 Flask-WTF
 email-validator
 pandas
+gunicorn
+psycopg[binary]

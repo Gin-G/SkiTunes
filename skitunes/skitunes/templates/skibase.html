@@ -34,60 +34,19 @@
         <div id="navbar"></div>
         <br>
 
+        {% from "_search_parts.html" import filter_form, playlist_scope, pager %}
+        {{ filter_form(filters, [('song_name', 'Song Name'), ('song_artist', 'Artist'),
+                                 ('song_album', 'Album'), ('movie_name', 'Movie Name'),
+                                 ('movie_co', 'Production Co.'), ('skier_name', 'Skier'),
+                                 ('location', 'Location'), ('ski_type', 'Segment Type')]) }}
+        {{ pager(pagination, page_endpoint or 'search', filters, page_args) }}
         {% if current_user.is_authenticated %}
         <div class="mid-bold"><p>Use the checkboxes, or the select all box, to pick songs you want in your playlist.<br>
             Give the playlist a name, hit the Create Playlist button, and it will be added to your Spotify account.</p>
         </div>
-        <div class="table-container">
-        <table>
-            <tr>
-                <th>
-                    <form action="/skitunes/filtersong">
-                        <input type="text" value="" placeholder="Filter Song Name" name="song_name">
-                    </form>
-                </th>
-                <th>        
-                    <form action="/skitunes/filterartist">
-                        <input type="text" value="" placeholder="Filter Artist" name="song_artist">
-                    </form>
-                </th>
-                <th>  
-                    <form action="/skitunes/filteralbum">      
-                        <input type="text" value="" placeholder="Filter Album" name="song_album">
-                    </form>
-                </th>
-                <th>
-                    <form action="/skitunes/filtermovie">      
-                        <input type="text" value="" placeholder="Filter Movie Name" name="movie_name">
-                    </form>
-                </th>
-            </tr>
-            <tr>
-                <th>
-                    <form action="/skitunes/filtermovieco">
-                        <input type="text" value="" placeholder="Filter Production Co." name="movie_co">
-                    </form>
-                </th>
-                <th>
-                    <form action="/skitunes/filterskier">
-                        <input type="text" value="" placeholder="Filter Skier" name="skier_name">
-                    </form>
-                </th>
-                <th>
-                    <form action="/skitunes/filterlocation">
-                        <input type="text" value="" placeholder="Filter Location" name="location">
-                    </form>
-                </th>
-                <th>
-                    <form action="/skitunes/filtertype">
-                        <input type="text" value="" placeholder="Filter Segment Type" name="ski_type">
-                    </form>
-                </th>
-            </tr>
-        </table>
-        </div>
         <div class="signup-bubble">
         <form action="/skitunes/create_playlist" method="post">
+            {{ playlist_scope(filters, pagination) }}
             <div class="form-group mb-3">
                 <input type="text" id="playlist_name" name="playlist_name" placeholder="Playlist Name" class="form-control">
             </div>
@@ -171,17 +130,7 @@
     </table>
     </div>
     </form>
-    {% if pagination %}
-    <div class="pagination" style="text-align:center; padding: 10px;">
-        {% if pagination.has_prev %}
-            <a href="{{ url_for('skibase', page=pagination.prev_num) }}">&laquo; Prev</a>
-        {% endif %}
-        <span>Page {{ pagination.page }} of {{ pagination.pages }} ({{ pagination.total }} songs)</span>
-        {% if pagination.has_next %}
-            <a href="{{ url_for('skibase', page=pagination.next_num) }}">Next &raquo;</a>
-        {% endif %}
-    </div>
-    {% endif %}
+    {{ pager(pagination, page_endpoint or 'search', filters, page_args) }}
 </body>
 </head>
 </html>
