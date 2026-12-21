@@ -163,7 +163,7 @@ def process_manual_entry():
         
         try:
             # Create movie record
-            movie = Movie(
+            movie = Movie.get_or_create(
                 movie_name=record["Movie Name"],
                 movie_year=record["Movie Year"],
                 movie_co=record["Production Co."],
@@ -215,7 +215,7 @@ def process_bulk_records(records):
         
         if not existing_entry:
             # Create movie record
-            movie = Movie(
+            movie = Movie.get_or_create(
                 movie_name=record["Movie Name"],
                 movie_year=str(record["Movie Year"]),  # Convert to string to handle year values
                 movie_co=record["Production Co."],

@@ -2,6 +2,9 @@ name: SkiTunes build
 
 on:
   push:
+    # main only: this job checks out main, deploys it and commits the new tag
+    # to main, so running it for a feature-branch push would redeploy main.
+    branches: [main]
     paths:
       - skitunes/**
       - Dockerfile
@@ -20,7 +23,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v4
         with:
-          python-version: '3.10'  # Use the Python version your app requires
+          python-version: '3.12'
 
       - name: Install dependencies
         run: |

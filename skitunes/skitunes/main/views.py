@@ -7,6 +7,8 @@ from skitunes import app, db, mail
 from skitunes.spotify.models import ski_movie_song_info, Movie
 from skitunes.spotify.functions import create_playlist, add_tracks
 from skitunes.main.forms import MovieSearchForm
+from skitunes.main.search import (parse_filters, paginate_search, spotify_links,
+                                  is_mobile, all_production_companies, production_companies)
 from skitunes.account.models import User
 from flask.templating import render_template
 from flask_mail import Message
@@ -49,9 +51,7 @@ def logo():
 
 @app.route('/templates/navbar.html')
 def navbar():
-    rows = db.session.query(Movie.movie_co).distinct().order_by(Movie.movie_co).all()
-    track_list = [co for (co,) in rows if co]
-    return render_template('navbar.html', tracks=track_list)
+    return render_template('navbar.html', tracks=all_production_companies())
 
 @app.route('/templates/create_playlist.html')
 def create_playlist_js():
@@ -62,26 +62,38 @@ def skitunes():
     form = MovieSearchForm()
     return render_template('skitunes.html', form = form)
 
+def render_results(filters, endpoint='search', **endpoint_args):
+    """Paginated results page, mobile or full layout, for any set of filters."""
+    pagination = paginate_search(filters)
+    template = 'skibase_lite.html' if is_mobile() else 'skibase.html'
+    return render_template(template, tracks=pagination.items, pagination=pagination,
+                           filters=filters, page_endpoint=endpoint,
+                           page_args=endpoint_args)
+
+
+@app.route('/skitunes/findmovie')   # old home-page form URL; still works
+@app.route('/skitunes/search')       # registered first, so url_for() builds this
+def search():
+    """Home-page search plus every combination of the table filters."""
+    return render_results(parse_filters(request.args))
+
+
 @app.route('/skitunes/skibase')
 @login_required
 def skibase():
-    page = request.args.get('page', 1, type=int)
-    pagination = ski_movie_song_info.query.paginate(page=page, per_page=50, error_out=False)
-    return render_template('skibase.html', tracks=pagination.items, pagination=pagination)
+    return render_results({}, endpoint='skibase')
+
 
 @app.route('/skitunes/skibase/movie/company/<name>')
 @login_required
 def prod_co(name):
-    movies = db.session.query(Movie).filter(Movie.movie_co == name).all()
-    prod_list = [movie.songs for movie in movies]
-    return render_template('movie_co.html', movie_co=prod_list)
+    return redirect(url_for('search', movie_co=name))
+
 
 @app.route('/skitunes/skibase/movie/year/<year>')
 @login_required
 def year(year):
-    movies = db.session.query(Movie).filter(Movie.movie_year == year).all()
-    year_list = [movie.songs for movie in movies]
-    return render_template('movie_year.html', movie_year=year_list)
+    return redirect(url_for('search', movie_year=year))
 
 @app.route('/skitunes/skibase/movie/<name>')
 @login_required
@@ -98,309 +110,32 @@ def ski_movie(name):
 @app.route('/skitunes/skibase_lite')
 @login_required
 def skibase_lite():
-    page = request.args.get('page', 1, type=int)
-    pagination = ski_movie_song_info.query.paginate(page=page, per_page=50, error_out=False)
-    return render_template('skibase_lite.html', tracks=pagination.items, pagination=pagination)
+    return render_results({}, endpoint='skibase_lite', view='lite')
 
-@app.route('/skitunes/findmovie')
-def findmovie():
-    user_agent = request.headers.get('User-Agent')
-    user_agent = user_agent.lower()
-    log_info = "USER-AGENT : " + user_agent
-    # logger.info('%s', log_info)
-    if "iphone" in user_agent:
-        try:
-            song_name = request.args.get('song_name')
-            song_artist = request.args.get('song_artist')
-            movie_year = request.args.get('movie_year')
-            movie_year2 = request.args.get('movie_year2')
-            if len(song_artist) != 0:
-                if len(song_name) != 0:
-                    log_info = "SEARCH - SONG_NAME : " + song_name + " SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name),ski_movie_song_info.song_artist.contains(song_artist)).all()
-                    return render_template('skibase_lite.html', tracks = filter_info)
-                else:
-                    log_info = "SEARCH - SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_artist.contains(song_artist)).all()
-                return render_template('skibase_lite.html', tracks = filter_info)
-            elif len(song_name) != 0:
-                log_info = "SEARCH - SONG_NAME : " + song_name
-                # logger.info('%s', log_info)
-                filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name)).all()
-                return render_template('skibase_lite.html', tracks = filter_info)
-            elif len(movie_year) != 0:
-                if len(movie_year2) != 0:
-                    log_info = "SEARCH - RANGE MOVIE_YEAR : " + movie_year + " to " + movie_year2
-                    # logger.info('%s', log_info)
-                    year_list = []
-                    if int(movie_year) > int(movie_year2):
-                        years = range(int(movie_year), int(movie_year2)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                    elif int(movie_year) < int(movie_year2):
-                        years = range(int(movie_year2), int(movie_year)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                else:
-                    log_info = "SEARCH - MOVIE_YEAR : " + movie_year
-                    # logger.info('%s', log_info)
-                    movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == movie_year).all()
-                    year_list = []
-                    for movie in movie_filter_info:
-                        year_list.append(movie.songs)
-                    return render_template('movie_year_lite.html', movie_year = year_list)
-            else:
-                log_info = "SEARCH - ALL"
-                # logger.info('%s', log_info)
-                tracks = ski_movie_song_info.query.all()
-                return render_template('skibase_lite.html', tracks = tracks)
-        except TypeError:
-            log_info = "Type Error - returned all tracks"
-            # logger.info('%s', log_info)
-            tracks = ski_movie_song_info.query.all()
-            return render_template('skibase_lite.html', tracks = tracks)
-    elif "android" in user_agent:
-        try:
-            song_name = request.args.get('song_name')
-            song_artist = request.args.get('song_artist')
-            movie_year = request.args.get('movie_year')
-            movie_year2 = request.args.get('movie_year2')
-            if len(song_artist) != 0:
-                if len(song_name) != 0:
-                    log_info = "SEARCH - SONG_NAME : " + song_name + " SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name),ski_movie_song_info.song_artist.contains(song_artist)).all()
-                    return render_template('skibase_lite.html', tracks = filter_info)
-                else:
-                    log_info = "SEARCH - SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_artist.contains(song_artist)).all()
-                return render_template('skibase_lite.html', tracks = filter_info)
-            elif len(song_name) != 0:
-                log_info = "SEARCH - SONG_NAME : " + song_name
-                # logger.info('%s', log_info)
-                filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name)).all()
-                return render_template('skibase_lite.html', tracks = filter_info)
-            elif len(movie_year) != 0:
-                if len(movie_year2) != 0:
-                    log_info = "SEARCH - RANGE MOVIE_YEAR : " + movie_year + " to " + movie_year2
-                    # logger.info('%s', log_info)
-                    year_list = []
-                    if int(movie_year) > int(movie_year2):
-                        years = range(int(movie_year), int(movie_year2)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                    elif int(movie_year) < int(movie_year2):
-                        years = range(int(movie_year2), int(movie_year)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                else:
-                    log_info = "SEARCH - MOVIE_YEAR : " + movie_year
-                    # logger.info('%s', log_info)
-                    movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == movie_year).all()
-                    year_list = []
-                    for movie in movie_filter_info:
-                        year_list.append(movie.songs)
-                    return render_template('movie_year_lite.html', movie_year = year_list)
-            else:
-                log_info = "SEARCH - ALL"
-                # logger.info('%s', log_info)
-                tracks = ski_movie_song_info.query.all()
-                return render_template('skibase_lite.html', tracks = tracks)
-        except TypeError:
-            log_info = "Type Error - returned all tracks"
-            # logger.info('%s', log_info)
-            tracks = ski_movie_song_info.query.all()
-            return render_template('skibase_lite.html', tracks = tracks)
-    else:
-        try:
-            song_name = request.args.get('song_name')
-            song_artist = request.args.get('song_artist')
-            movie_year = request.args.get('movie_year')
-            movie_year2 = request.args.get('movie_year2')
-            if len(song_artist) != 0:
-                if len(song_name) != 0:
-                    log_info = "SEARCH - SONG_NAME : " + song_name + " SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name),ski_movie_song_info.song_artist.contains(song_artist)).all()
-                    return render_template('skibase.html', tracks = filter_info)
-                else:
-                    log_info = "SEARCH - SONG_ARTIST : " + song_artist
-                    # logger.info('%s', log_info)
-                    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_artist.contains(song_artist)).all()
-                return render_template('skibase.html', tracks = filter_info)
-            elif len(song_name) != 0:
-                log_info = "SEARCH - SONG_NAME : " + song_name
-                # logger.info('%s', log_info)
-                filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name)).all()
-                return render_template('skibase.html', tracks = filter_info)
-            elif len(movie_year) != 0:
-                if len(movie_year2) != 0:
-                    log_info = "SEARCH - RANGE MOVIE_YEAR : " + movie_year + " to " + movie_year2
-                    # logger.info('%s', log_info)
-                    year_list = []
-                    if int(movie_year) > int(movie_year2):
-                        years = range(int(movie_year), int(movie_year2)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                    elif int(movie_year) < int(movie_year2):
-                        years = range(int(movie_year2), int(movie_year)+1, 1)
-                        for year in years:
-                            movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == year).all()
-                            for movie in movie_filter_info:
-                                year_list.append(movie.songs)
-                        return render_template('movie_year_lite.html', movie_year = year_list)
-                else:
-                    log_info = "SEARCH - MOVIE_YEAR : " + movie_year
-                    # logger.info('%s', log_info)
-                    movie_filter_info = db.session.query(Movie).filter(Movie.movie_year == movie_year).all()
-                    year_list = []
-                    for movie in movie_filter_info:
-                        year_list.append(movie.songs)
-                    return render_template('movie_year.html', movie_year = year_list)
-            else:
-                log_info = "SEARCH - ALL"
-                # logger.info('%s', log_info)
-                tracks = ski_movie_song_info.query.all()
-                return render_template('skibase.html', tracks = tracks)
-        except TypeError as e:
-            log_info = "Type Error - returned all tracks" + str(e)
-            # logger.info('%s', log_info)
-            tracks = ski_movie_song_info.query.all()
-            return render_template('skibase.html', tracks = tracks)
-
-@app.route('/skitunes/filtermovie')
-@login_required
-def filter_movie():
-    name = request.args.get("movie_name")
-    
-    # Query tracks associated with movies containing the search string
-    tracks = (
-        db.session.query(ski_movie_song_info)
-        .join(ski_movie_song_info.movie)
-        .filter(Movie.movie_name.contains(name))
-        .all()
-    )
-    return render_template('skibase.html', tracks = tracks)
-
-@app.route('/skitunes/filtermovielite')
-@login_required
-def filter_movie_lite():
-    name = request.args.get("movie_name")
-    
-    # Query tracks associated with movies containing the search string
-    tracks = (
-        db.session.query(ski_movie_song_info)
-        .join(ski_movie_song_info.movie)
-        .filter(Movie.movie_name.contains(name))
-        .all()
-    )
-    
-    return render_template('skibase_lite.html', tracks=tracks)
-
-@app.route('/skitunes/filterskier')
-@login_required
-def filter():
-    skier_name = request.args.get('skier_name')
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.skier_name.contains(skier_name)).all()
-    return render_template('skibase.html', tracks = filter_info)
-
-@app.route('/skitunes/filtersong')
-@login_required
-def filter_song():
-    song_name = request.args.get("song_name")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name)).all()
-    return render_template('skibase.html', tracks = filter_info)
-
-@app.route('/skitunes/filterartist')
-@login_required
-def filter_artist():
-    song_artist = request.args.get("song_artist")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_artist.contains(song_artist)).all()
-    return render_template('skibase.html', tracks = filter_info)
+# Old one-filter-at-a-time URLs (and their mobile "lite" twins). Kept so
+# bookmarks and old links still work; they go to the combined search now.
+_LEGACY_FILTERS = {
+    'filtermovie': None, 'filtermovielite': 'lite',
+    'filterskier': None, 'filtersong': None, 'filtersonglite': 'lite',
+    'filterartist': None, 'filterartistlite': 'lite', 'filteralbum': None,
+    'filtermovieco': None, 'filtermoviecolite': 'lite',
+    'filterlocation': None, 'filtertype': None,
+}
 
 
-@app.route('/skitunes/filtersonglite')
-@login_required
-def filter_song_lite():
-    song_name = request.args.get("song_name")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_name.contains(song_name)).all()
-    return render_template('skibase_lite.html', tracks = filter_info)
+def _legacy_filter_view(view):
+    @login_required
+    def legacy():
+        args = parse_filters(request.args)
+        if view:
+            args['view'] = view
+        return redirect(url_for('search', **args))
+    return legacy
 
-@app.route('/skitunes/filterartistlite')
-@login_required
-def filter_artist_lite():
-    song_artist = request.args.get("song_artist")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_artist.contains(song_artist)).all()
-    return render_template('skibase_lite.html', tracks = filter_info)
 
-@app.route('/skitunes/filteralbum')
-@login_required
-def filter_album():
-    song_album = request.args.get("song_album")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.song_album.contains(song_album)).all()
-    return render_template('skibase.html', tracks = filter_info)
-
-@app.route('/skitunes/filtermovieco')
-@login_required
-def filter_movieco():
-    name = request.args.get("movie_co")
-    
-    # Query tracks associated with movies from the specified production company
-    tracks = (
-        db.session.query(ski_movie_song_info)
-        .join(ski_movie_song_info.movie)
-        .filter(Movie.movie_co.contains(name))
-        .all()
-    )
-    
-    return render_template('skibase.html', tracks=tracks)
-
-@app.route('/skitunes/filtermoviecolite')
-@login_required
-def filter_movieco_lite():
-    name = request.args.get("movie_co")
-    
-    # Query tracks associated with movies from the specified production company
-    tracks = (
-        db.session.query(ski_movie_song_info)
-        .join(ski_movie_song_info.movie)
-        .filter(Movie.movie_co.contains(name))
-        .all()
-    )
-    
-    return render_template('skibase_lite.html', tracks = tracks)
-
-@app.route('/skitunes/filterlocation')
-@login_required
-def filter_location():
-    location = request.args.get("location")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.location.contains(location)).all()
-    return render_template('skibase.html', tracks = filter_info)
-
-@app.route('/skitunes/filtertype')
-@login_required
-def filter_type():
-    ski_type = request.args.get("ski_type")
-    filter_info = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.ski_type.contains(ski_type)).all()
-    return render_template('skibase.html', tracks = filter_info)
+for _name, _view in _LEGACY_FILTERS.items():
+    app.add_url_rule(f'/skitunes/{_name}', endpoint=_name,
+                     view_func=_legacy_filter_view(_view))
 
 @app.route('/skitunes/likewhat')
 @login_required
@@ -413,8 +148,13 @@ def create_playlist_url():
     spotify_id = session['spotify_user_id']
     playlist_name = request.form['playlist_name']
     track_list = []
-    print(request.form.getlist('selected_track'))
-    for spotify_link in request.form.getlist('selected_track'):
+    if request.form.get('all_results'):
+        # "Add every matching song": rerun the search over all pages, not
+        # just the checkboxes on the page being looked at.
+        links = spotify_links(parse_filters(request.form))
+    else:
+        links = request.form.getlist('selected_track')
+    for spotify_link in links:
         spotify_track_id = spotify_link.replace("https://open.spotify.com/track/","")
         playlist_value = "spotify:track:" + spotify_track_id
         if playlist_value in track_list:
@@ -468,7 +208,7 @@ def new_entry():
             flash('Please enter all the fields', 'error')
         else:
             try:
-                movie = Movie(
+                movie = Movie.get_or_create(
                     movie_name=request.form['movie_name'],
                     movie_year=request.form['movie_year'],
                     movie_co=request.form['movie_co'],
@@ -517,11 +257,15 @@ def edit_entry(entry):
                 song.ski_type = request.form['ski_type']
                 song.location = request.form['location']
                 song.video_link = request.form['video_link']
-                if song.movie:
-                    song.movie.movie_name = request.form['movie_name']
-                    song.movie.movie_year = request.form['movie_year']
-                    song.movie.movie_co = request.form['movie_co']
+                # Movies are shared by all their songs: point this song at the
+                # (possibly new) movie rather than renaming the shared row.
+                song.movie = Movie.get_or_create(
+                    movie_name=request.form['movie_name'],
+                    movie_year=request.form['movie_year'],
+                    movie_co=request.form['movie_co'],
+                )
                 db.session.commit()
+                production_companies.clear()
                 flash('Record was successfully updated')
             return redirect(url_for('skitunes'))
     return render_template('edit_entry.html', song_data=song_data)
@@ -642,7 +386,7 @@ def bulk_import():
             ).first()
 
         if not existing_entry:
-            movie = Movie(
+            movie = Movie.get_or_create(
                 movie_name=track["Movie Name"],
                 movie_year=track["Movie Year"],
                 movie_co=track["Production Co."],

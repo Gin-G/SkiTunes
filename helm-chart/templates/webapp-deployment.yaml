@@ -1,3 +1,6 @@
+{{- /* Only when the blue/green Rollout is off: both used to render, so two
+     sets of pods shared the app=skitunes selector behind the same Service. */}}
+{{- if not .Values.rollout.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -44,11 +47,16 @@ spec:
             secretKeyRef:
               name: skitunes-esos
               key: google-client-secret
+        # Optional: only password-reset email uses it, and OpenBao may not
+        # hold it yet. A missing key must not stop the pod from starting.
         - name: MAIL_PASSWORD
           valueFrom:
             secretKeyRef:
               name: skitunes-esos
               key: mail-password
+              optional: true
+        - name: PUBLIC_URL
+          value: {{ .Values.webapp.publicUrl | quote }}
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:
@@ -62,3 +70,4 @@ spec:
           requests:
             cpu: 100m
             memory: 128Mi
+{{- end }}

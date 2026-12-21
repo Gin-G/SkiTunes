@@ -11,7 +11,7 @@ ADMIN_EMAILS = {'nickco7@gmail.com', 'sgmorgan16@gmail.com'}
 
 
 def _promote_entry(entry):
-    movie = Movie(
+    movie = Movie.get_or_create(
         movie_name=entry.movie_name,
         movie_year=entry.movie_year,
         movie_co=entry.movie_co,
