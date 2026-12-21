@@ -57,11 +57,16 @@ spec:
               optional: true
         - name: PUBLIC_URL
           value: {{ .Values.webapp.publicUrl | quote }}
-        - name: DATABASE_URL
+        # The CNPG Cluster bootstraps from our own secret, so CNPG never writes
+        # its usual <name>-app secret with a ready-made uri. Build it here; the
+        # password is URL-safe (no escaping needed).
+        - name: DB_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: {{ .Values.db.name }}-app
-              key: uri
+              name: {{ .Values.db.name }}-app-user
+              key: password
+        - name: DATABASE_URL
+          value: "postgresql+psycopg://{{ .Values.db.app.owner }}:$(DB_PASSWORD)@{{ .Values.db.name }}-rw:5432/{{ .Values.db.app.name }}"
         image: {{ .Values.webapp.container.image }}
         imagePullPolicy: {{ .Values.webapp.container.imagePullPolicy }}
         ports:
