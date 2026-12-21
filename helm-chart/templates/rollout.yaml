@@ -51,11 +51,16 @@ spec:
             secretKeyRef:
               name: skitunes-esos
               key: google-client-secret
+        # Optional: only password-reset email uses it, and OpenBao may not
+        # hold it yet. A missing key must not stop the pod from starting.
         - name: MAIL_PASSWORD
           valueFrom:
             secretKeyRef:
               name: skitunes-esos
               key: mail-password
+              optional: true
+        - name: PUBLIC_URL
+          value: {{ .Values.webapp.publicUrl | quote }}
         - name: DATABASE_URL
           valueFrom:
             secretKeyRef:

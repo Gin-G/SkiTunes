@@ -19,8 +19,11 @@ if debug == True:
     google_redirect_uri_url = "http://127.0.0.1:5000/login/callback"
     spotify_redirect_uri_url = "http://127.0.0.1:5000/spotify/callback"
 else:
-    google_redirect_uri_url = "https://www.skimoviesongs.com/login/callback"
-    spotify_redirect_uri_url = "https://www.skimoviesongs.com/spotify/callback"
+    # Where the site is served, as registered with Google and Spotify. Set by
+    # the Helm chart (webapp.publicUrl); www.skimoviesongs.com is the home.
+    public_url = os.environ.get("PUBLIC_URL", "https://www.skimoviesongs.com").rstrip("/")
+    google_redirect_uri_url = public_url + "/login/callback"
+    spotify_redirect_uri_url = public_url + "/spotify/callback"
 
 SPOTIFY_AUTH_BASE_URL = "https://accounts.spotify.com/{}"
 SPOTIFY_AUTH_URL = "https://accounts.spotify.com/authorize?"

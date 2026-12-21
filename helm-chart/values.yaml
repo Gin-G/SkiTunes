@@ -11,6 +11,11 @@ webapp:
   publicHosts:
     - www.skimoviesongs.com
     - skimoviesongs.com
+  # Base URL for the Google and Spotify OAuth callbacks; both consoles must
+  # list <publicUrl>/login/callback and <publicUrl>/spotify/callback. On
+  # skitunes.nickknows.net until skimoviesongs.com's DNS moves to Cloudflare;
+  # then set https://www.skimoviesongs.com.
+  publicUrl: https://skitunes.nickknows.net
   path: /
   replicaCount: 1
   container: 
