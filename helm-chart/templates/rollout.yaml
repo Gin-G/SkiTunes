@@ -56,7 +56,7 @@ spec:
         - name: MAIL_PASSWORD
           valueFrom:
             secretKeyRef:
-              name: skitunes-esos
+              name: skitunes-mail
               key: mail-password
               optional: true
         - name: PUBLIC_URL

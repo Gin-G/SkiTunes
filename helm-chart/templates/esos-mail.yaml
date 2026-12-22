@@ -1,0 +1,19 @@
+# On its own because OpenBao may not hold mail-password yet: one missing
+# property fails a whole ExternalSecret, which would also block rotations of
+# flask-secret and the OAuth keys.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: skitunes-mail
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: openbao-backend
+    kind: SecretStore
+  target:
+    name: skitunes-mail
+  data:
+  - secretKey: mail-password
+    remoteRef:
+      key: skitunes
+      property: mail-password
