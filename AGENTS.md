@@ -80,7 +80,7 @@ flask run
 
 - `.github/workflows/build_and_deploy.yaml` runs on any push touching `skitunes/**` or `Dockerfile`: import check, then build/push `<DOCKERHUB_USERNAME>/skitunes-app:{latest,YYYY-MM-DD.HH.MM}` with GHA cache, then `sed`s the new tag into `helm-chart/values.yaml` and pushes that commit back.
 - ArgoCD picks up the values change and Argo Rollouts deploys blue/green (`activeHost` / `previewHost` in `values.yaml`; auto-promotion after 30s). The Argo Application that points at this chart is not defined in this repo.
-- Secrets: `ExternalSecret` `skitunes-esos` pulls from OpenBao paths `skitunes`, `spotify`, `google` via SecretStore `openbao-backend`. CNPG writes `DATABASE_URL` into the `skitunes-pgdb-app` secret.
+- Secrets: `ExternalSecret` `skitunes-esos` pulls from OpenBao paths `skitunes`, `spotify`, `google` via ClusterSecretStore `openbao-k8s-backend`. CNPG writes `DATABASE_URL` into the `skitunes-pgdb-app` secret.
 - Schema migrations are **not** applied on deploy. Run `flask db upgrade` against the cluster DB manually.
 
 ## Conventions
