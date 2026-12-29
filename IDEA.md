@@ -77,6 +77,8 @@ stack and module layout.
 - [x] Deploy blue/green with Argo Rollouts behind preview and active ingresses
 - [x] Set real CPU and memory requests instead of 0
 - [x] Move the build off the ARC runner to ubuntu-latest with GHA-cached buildx
+- [x] Block the shared password every Google account was created with, which let anyone sign in as an admin
+- [x] Make edit, delete and bulk import admin-only on the server
 - [ ] Implement User.generate_reset_token and verify_reset_token — password reset 500s without them
 - [ ] Add reset_token and reset_token_expiration columns to User, with a migration
 - [ ] Import bcrypt in auth/views.py so reset_password stops raising NameError

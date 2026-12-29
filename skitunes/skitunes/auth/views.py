@@ -12,11 +12,13 @@ from skitunes.auth.forms import (
     PasswordResetRequestForm, 
     PasswordResetForm
 )
+from skitunes.auth.admin import is_reserved_email
 from skitunes.auth.functions import sanitize_form_data
 import json
 import urllib.parse as urllibparse
 from urllib.parse import urlencode
 from flask_mail import Mail, Message
+import secrets
 import uuid
 
 # Flask-Login helper to retrieve a user from our db
@@ -66,6 +68,8 @@ def register():
 
     if form.validate_on_submit():
         try:
+            if is_reserved_email(form.email.data):
+                raise ValueError('Please sign in with Google for this email')
             user = User.create(
                 user_id=str(uuid.uuid4()),
                 name=form.name.data,
@@ -142,7 +146,8 @@ def callback():
         users_email = userinfo_response.json()["email"]
         picture = userinfo_response.json()["picture"]
         users_name = userinfo_response.json()["given_name"]
-        pwd = 'Nonethisisgoogle'
+        # Google users never type a password; store one nobody knows.
+        pwd = secrets.token_urlsafe(32)
     else:
         return "User email not available or not verified by Google.", 400
     # Create a user in your db with the information provided

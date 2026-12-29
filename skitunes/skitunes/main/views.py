@@ -10,6 +10,7 @@ from skitunes.main.forms import MovieSearchForm
 from skitunes.main.search import (parse_filters, paginate_search, spotify_links,
                                   is_mobile, all_production_companies, production_companies)
 from skitunes.account.models import User
+from skitunes.auth.admin import admin_required
 from flask.templating import render_template
 from flask_mail import Message
 import smtplib
@@ -238,7 +239,7 @@ def new_entry():
     return render_template('new_entry.html')
 
 @app.route('/edit_entry/<entry>', methods=['GET', 'POST'])
-@login_required
+@admin_required
 def edit_entry(entry):
     song_data = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.db_id == entry)
     if request.method == 'POST':
@@ -352,7 +353,7 @@ def submit_correction(entry):
     return render_template('correct_entry.html', song_data=song_data)
 
 @app.route('/delete_entry/<entry>', methods=['GET', 'POST'])
-@login_required
+@admin_required
 def delete_entry(entry):
     form = MovieSearchForm()
     song_data = db.session.query(ski_movie_song_info).filter(ski_movie_song_info.db_id == entry)
@@ -364,7 +365,7 @@ def delete_entry(entry):
     return render_template('delete_entry.html', song_data=song_data)
 
 @app.route('/bulkImport', methods=['GET', 'POST'])
-@login_required
+@admin_required
 def bulk_import():
     json_playlist = open('clean_data.json')
     json_playlist = json.load(json_playlist)

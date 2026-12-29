@@ -3,6 +3,11 @@ from flask_login import UserMixin
 from skitunes import db
 from werkzeug.security import generate_password_hash, check_password_hash
 
+# Every Google account used to be created with this password, and it is in the
+# public git history. It must never sign anyone in.
+LEAKED_GOOGLE_PASSWORD = 'Nonethisisgoogle'
+
+
 class User(db.Model, UserMixin):
     __tablename__ = 'Users'
     user_id = db.Column('id', db.String(100), primary_key=True)
@@ -22,6 +27,8 @@ class User(db.Model, UserMixin):
         self.pwd = generate_password_hash(pwd)  # Hash the password
 
     def check_password(self, password):
+        if password == LEAKED_GOOGLE_PASSWORD:
+            return False
         return check_password_hash(self.pwd, password)
 
     @staticmethod

@@ -57,7 +57,7 @@ The Dockerfile (python:3.12-slim) copies `skitunes/` to `/app` and runs gunicorn
 
 ## Test
 
-No test suite. CI (`build_and_deploy.yaml`) only installs requirements and checks that `from skitunes import app` imports and `email_validator` is present. Reproduce locally with:
+`python -m pytest tests` from the repo root (needs `pytest` plus the app's requirements) covers sign-in and admin access. CI does not run it yet: `build_and_deploy.yaml` only installs requirements and checks that `from skitunes import app` imports and `email_validator` is present. Reproduce locally with:
 
 ```
 cd skitunes && python -c "from skitunes import app"
@@ -86,6 +86,7 @@ flask run
 ## Conventions
 
 - Add models so Flask-Migrate sees them (see the explicit `crowd.models` import in `skitunes/__init__.py`) and generate a migration under `skitunes/migrations/versions/`.
+- Guard admin pages with `@admin_required` from `auth/admin.py`; hiding the link in a template is not enough.
 - New blueprint/views modules must be imported at the bottom of `skitunes/__init__.py` to register.
 - Config comes from env vars; do not hardcode credentials.
 
