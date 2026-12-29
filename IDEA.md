@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 92
+progress: 98
 ---
 
 # SkiTunes
@@ -103,6 +103,6 @@ stack and module layout.
 - [x] Add a test suite — CI only checks that the app imports
 - [x] Remove esos copy.yaml, tracked .DS_Store files and the committed CSV and JSON data dumps
 - [x] Add a contribute page
-- [ ] Fix data the original CSV import mangled: locations split on commas ("\"Cordova"), segment names like "Intro" in ski_type, and skier names in the wrong column
+- [x] Fix data the original CSV import mangled: locations split on commas ("\"Cordova"), segment names like "Intro" in ski_type, and skier names in the wrong column
 - [x] Add a Postgres driver check to CI so a missing driver fails the build, not the pod
 - [ ] Point skimoviesongs.com at the Argo deployment and retire the Oracle VM
