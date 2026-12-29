@@ -12,7 +12,6 @@ from skitunes.auth.forms import (
     PasswordResetRequestForm, 
     PasswordResetForm
 )
-from skitunes.auth.admin import is_reserved_email
 from skitunes.auth.functions import sanitize_form_data
 import json
 import urllib.parse as urllibparse
@@ -68,8 +67,6 @@ def register():
 
     if form.validate_on_submit():
         try:
-            if is_reserved_email(form.email.data):
-                raise ValueError('Please sign in with Google for this email')
             user = User.create(
                 user_id=str(uuid.uuid4()),
                 name=form.name.data,

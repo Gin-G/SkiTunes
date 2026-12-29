@@ -17,7 +17,8 @@ Project status, goals and the open to-do list live in [IDEA.md](IDEA.md). The Id
 ```
 skitunes/                     Flask project root (the Docker build context copies only this)
   wsgi.py                     entrypoint; app.run on 0.0.0.0:8000
-  requirements.txt            unpinned deps
+  requirements.txt            exact versions, indirect packages included
+  ../tests/                 pytest suite (repo root)
   migrations/                 Flask-Migrate / Alembic
   skitunes/__init__.py        app, db, migrate, login_manager; imports every views module
   skitunes/config.py          config from env
@@ -27,11 +28,7 @@ skitunes/                     Flask project root (the Docker build context copie
   skitunes/spotify/           Movie + song models, Spotify API helpers
   skitunes/account/           User model
   skitunes/crowd/             PendingEntry/EntryVote suggestion queue
-  skitunes/imports/           CSV bulk import + JSON importer
-  skitunes/metrics/           duplicate /health (shadowed by main)
-  skitunes/logs/              report views, not registered
-  test.py                     one-off data-munging script, NOT a test
-  *.csv, *.json               committed data dumps
+  skitunes/imports/           CSV bulk import and manual entry
 helm-chart/                   Rollout, Deployment, CNPG Cluster, ExternalSecrets, services, ingresses
 config/                       legacy VM deploy (nginx + certbot + gunicorn); superseded by Helm
 TODO                          legacy feature checklist; use IDEA.md instead
@@ -57,11 +54,7 @@ The Dockerfile (python:3.12-slim) copies `skitunes/` to `/app` and runs gunicorn
 
 ## Test
 
-`python -m pytest tests` from the repo root (needs `pytest` plus the app's requirements) covers sign-in and admin access. CI does not run it yet: `build_and_deploy.yaml` only installs requirements and checks that `from skitunes import app` imports and `email_validator` is present. Reproduce locally with:
-
-```
-cd skitunes && python -c "from skitunes import app"
-```
+`python -m pytest tests` from the repo root (needs `pytest` plus `skitunes/requirements.txt`). CI runs it before building, and also applies the migrations to a real Postgres and runs `flask db check`.
 
 ## Run locally
 
@@ -78,15 +71,15 @@ flask run
 
 ## Deploy
 
-- `.github/workflows/build_and_deploy.yaml` runs on any push touching `skitunes/**` or `Dockerfile`: import check, then build/push `<DOCKERHUB_USERNAME>/skitunes-app:{latest,YYYY-MM-DD.HH.MM}` with GHA cache, then `sed`s the new tag into `helm-chart/values.yaml` and pushes that commit back.
+- `.github/workflows/build_and_deploy.yaml` runs on any push touching `skitunes/**` or `Dockerfile`: tests, then build/push `<DOCKERHUB_USERNAME>/skitunes-app:{latest,YYYY-MM-DD.HH.MM}` with GHA cache, then `sed`s the new tag into `helm-chart/values.yaml` and pushes that commit back.
 - ArgoCD picks up the values change and Argo Rollouts deploys blue/green (`activeHost` / `previewHost` in `values.yaml`; auto-promotion after 30s). The Argo Application that points at this chart is not defined in this repo.
 - Secrets: `ExternalSecret` `skitunes-esos` pulls from OpenBao paths `skitunes`, `spotify`, `google` via ClusterSecretStore `openbao-k8s-backend`. CNPG writes `DATABASE_URL` into the `skitunes-pgdb-app` secret.
-- Schema migrations are **not** applied on deploy. Run `flask db upgrade` against the cluster DB manually.
+- Schema migrations run on deploy: the `migrate` init container (`_helpers.tpl`) runs `flask db upgrade`. The old release keeps serving meanwhile, so migrations must stay compatible with it (add columns with a server default).
 
 ## Conventions
 
 - Add models so Flask-Migrate sees them (see the explicit `crowd.models` import in `skitunes/__init__.py`) and generate a migration under `skitunes/migrations/versions/`.
-- Guard admin pages with `@admin_required` from `auth/admin.py`; hiding the link in a template is not enough.
+- Guard admin pages with `@admin_required` or `@import_required` from `auth/admin.py`; hiding the link in a template is not enough. Rights are the `is_admin` / `can_import` columns; grant with `flask set-admin EMAIL`.
 - New blueprint/views modules must be imported at the bottom of `skitunes/__init__.py` to register.
 - Config comes from env vars; do not hardcode credentials.
 
@@ -97,8 +90,8 @@ flask run
 - Every browse/search/filter page goes through `skitunes/main/search.py` (`search_query()`): case-insensitive, combinable filters, paginated. The old `/skitunes/filter*` URLs redirect to `/skitunes/search`.
 - Movies are shared by their songs (unique on name, year, company). Create them with `Movie.get_or_create()`, never `Movie(...)`.
 - To load the legacy VM SQLite DB into a fresh database: `flask db upgrade`, then `python3 load_legacy_data.py --sqlite <db> --csv SkiMovieSongs.csv` (merges movies, repairs comma-shifted rows, fixes mojibake).
-- `rollout.yaml` reads `.Values.replicaCount` (unset) rather than `.Values.webapp.replicaCount`. `webapp-deployment.yaml` also renders a plain Deployment with the same labels as the Rollout.
-- `helm-chart/templates/esos copy.yaml` is a stray duplicate ExternalSecret.
+- `webapp-deployment.yaml` renders only when `rollout.enabled` is false.
+- `helm-chart/templates/esos-db.yaml` supplies the database password. Don't remove it.
 - `FLASK_DEBUG` defaults to `1`, which also sets `OAUTHLIB_INSECURE_TRANSPORT=1`; prod must set `FLASK_DEBUG=0`.
 - Password-reset links are signed, not stored: `User.generate_reset_token()` needs no columns. They last an hour, and changing the password or `FLASK_SECRET` voids them.
 

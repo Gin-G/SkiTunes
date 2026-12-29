@@ -39,7 +39,7 @@
             {% else %}
                 <div class="mid-bold">Spotify Username : {{ session.spotify_user_id }}</div><br>
             {% endif %}
-            {% if current_user.email in ['nickco7@gmail.com', 'sgmorgan16@gmail.com'] %}
+            {% if current_user.is_admin %}
                 <hr><a href="{{url_for('admin_users')}}">List all registered users</a><hr>
             {% endif %}
             <form action="/logout">

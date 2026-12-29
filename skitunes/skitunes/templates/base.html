@@ -48,11 +48,8 @@
                     <p>Created by Nick and Steve - connecting ski culture and music for mountain enthusiasts.</p>
                 </div>
                 <div class="footer-section links">
-                    <h3>Support Our Work</h3>
-                    <p>Enjoying the database? Consider supporting our server costs and future development.</p>
-                    {% block donation_link %}
-                    <a href="#" class="donation-button">Donate</a>
-                    {% endblock %}
+                    <h3>Contribute</h3>
+                    <p><a href="{{ url_for('contribute') }}">Add missing songs and fix mistakes</a></p>
                 </div>
                 <div class="footer-section contact">
                     <h3>Contact</h3>

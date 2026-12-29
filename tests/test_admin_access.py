@@ -14,7 +14,12 @@ def client():
     with app.app_context():
         db.drop_all()
         db.create_all()
-        db.session.add(User('1', 'Admin', ADMIN, None, LEAKED_GOOGLE_PASSWORD))
+        admin = User('1', 'Admin', ADMIN, None, LEAKED_GOOGLE_PASSWORD)
+        admin.is_admin = True
+        db.session.add(admin)
+        importer = User('3', 'Importer', 'importer@example.com', None, 'importer-pass')
+        importer.can_import = True
+        db.session.add(importer)
         db.session.add(User('2', 'Rider', 'rider@example.com', None, 'rider-pass'))
         song = Song('Song', 'Artist', 'Album', '1', 'Rock', 'x', 'Skier', 'Powder', 'Alta', 'v')
         song.movie = Movie.get_or_create('Film', '2001', 'Co')
@@ -57,8 +62,26 @@ def test_non_admin_cannot_change_the_catalog(client, monkeypatch):
     as_user(client, '2')
     client.post('/edit_entry/1', data=FORM)
     client.post('/delete_entry/1')
-    assert client.get('/bulkImport').location == '/'
+    for url in ('/new_entry', '/admin/users', '/skitunes/bulk_import', '/skitunes/download_csv_template'):
+        assert client.get(url).location == '/', url
+    for url in ('/skitunes/pending/1/approve', '/skitunes/pending/1/reject', '/skitunes/process_csv_upload'):
+        assert client.post(url).location == '/', url
     assert songs() == ['Song']
+
+
+def test_deleting_a_movies_last_song_deletes_the_movie(client):
+    with app.app_context():
+        song = Song('Second', 'A', 'B', '2', 'Rock', 'x', 'S', 'P', 'L', 'v')
+        song.movie = Movie.query.one()
+        db.session.add(song)
+        db.session.commit()
+    as_user(client, '1')
+    client.post('/delete_entry/1')
+    with app.app_context():
+        assert Movie.query.count() == 1
+    client.post('/delete_entry/2')
+    with app.app_context():
+        assert Movie.query.count() == 0
 
 
 def test_admin_can_edit_and_delete(client):
@@ -69,12 +92,30 @@ def test_admin_can_edit_and_delete(client):
     assert songs() == []
 
 
-@pytest.mark.parametrize('email', ['ncote@ucar.edu', 'Ncote@UCAR.edu'])
-def test_privileged_email_cannot_be_registered(client, email):
-    client.post('/register', data=dict(name='Mallory', email=email, password='longenough',
+def test_importer_can_import_but_nothing_else(client):
+    as_user(client, '3')
+    assert client.get('/skitunes/bulk_import').status_code == 200
+    assert client.get('/admin/users').location == '/'
+    client.post('/delete_entry/1')
+    assert songs() == ['Song']
+
+
+def test_new_accounts_have_no_rights(client):
+    client.post('/register', data=dict(name='New', email='ADMIN@example.com', password='longenough',
                                        confirm_password='longenough'))
     with app.app_context():
-        assert User.query.count() == 2
+        user = User.query.filter_by(name='New').one()
+        assert not user.is_admin and not user.can_import
+
+
+def test_set_admin_command(client):
+    run = app.test_cli_runner().invoke
+    assert run(args=['set-admin', 'rider@example.com']).exit_code == 0
+    as_user(client, '2')
+    assert client.get('/admin/users').status_code == 200
+    run(args=['set-admin', 'rider@example.com', '--revoke'])
+    assert client.get('/admin/users').location == '/'
+    assert run(args=['set-admin', 'nobody@example.com']).exit_code != 0
 
 
 def test_anyone_else_can_register(client):

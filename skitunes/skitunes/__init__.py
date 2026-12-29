@@ -26,7 +26,14 @@ def redirect_bare_domain():
 mail = Mail(app)
 
 db = SQLAlchemy(app)
-migrate = Migrate(app, db)
+
+
+def _include_object(obj, name, type_, reflected, compare_to):
+    # The Postgres-only search indexes live in a migration, not on the models.
+    return not (type_ == 'index' and name and name.endswith('_trgm'))
+
+
+migrate = Migrate(app, db, include_object=_include_object)
 
 login_manager = LoginManager()
 login_manager.init_app(app)
@@ -39,6 +46,5 @@ if os.environ.get('FLASK_DEBUG', '1') == '1':
 from skitunes.main import views
 from skitunes.auth import views
 from skitunes.imports import views
-from skitunes.metrics import views
 from skitunes.crowd import views
 from skitunes.crowd import models as crowd_models  # noqa — needed for migrations

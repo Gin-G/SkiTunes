@@ -9,7 +9,7 @@ from wtforms import SubmitField
 import pandas as pd
 import csv
 import io
-from flask_login import login_required, current_user
+from skitunes.auth.admin import import_required
 from skitunes.spotify.models import ski_movie_song_info, Movie
 
 # Form for CSV upload
@@ -38,26 +38,16 @@ class ManualEntryForm(FlaskForm):
 
 # Routes for bulk import options
 @app.route('/skitunes/bulk_import', methods=['GET'])
-@login_required
+@import_required
 def bulk_import_view():
-    # Check if current user is admin
-    if current_user.email not in ['nickco7@gmail.com', 'sgmorgan16@gmail.com','ncote@ucar.edu']:
-        flash('Unauthorized access')
-        return redirect(url_for('home'))
-        
     upload_form = CSVUploadForm()
     manual_form = ManualEntryForm()
     return render_template('bulk_import.html', upload_form=upload_form, manual_form=manual_form)
 
 # Route to download CSV template
 @app.route('/skitunes/download_csv_template', methods=['GET'])
-@login_required
+@import_required
 def download_csv_template():
-    # Check if current user is admin
-    if current_user.email not in ['nickco7@gmail.com', 'sgmorgan16@gmail.com', 'ncote@ucar.edu']:
-        flash('Unauthorized access')
-        return redirect(url_for('home'))
-        
     # Create a CSV template with all required fields
     fields = [
         "Song Name", "Artist", "Song Album", "Song Number", 
@@ -91,13 +81,8 @@ def download_csv_template():
 
 # Route to handle CSV upload and processing
 @app.route('/skitunes/process_csv_upload', methods=['POST'])
-@login_required
+@import_required
 def process_csv_upload():
-    # Check if current user is admin
-    if current_user.email not in ['nickco7@gmail.com', 'sgmorgan16@gmail.com', 'ncote@ucar.edu']:
-        flash('Unauthorized access')
-        return redirect(url_for('home'))
-        
     form = CSVUploadForm()
     
     if not form.validate_on_submit():
@@ -127,13 +112,8 @@ def process_csv_upload():
 
 # Route to handle manual entry form
 @app.route('/skitunes/process_manual_entry', methods=['POST'])
-@login_required
+@import_required
 def process_manual_entry():
-    # Check if current user is admin
-    if current_user.email not in ['nickco7@gmail.com', 'sgmorgan16@gmail.com', 'ncote@ucar.edu']:
-        flash('Unauthorized access')
-        return redirect(url_for('home'))
-        
     form = ManualEntryForm()
     
     if form.validate_on_submit():

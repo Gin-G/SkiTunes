@@ -1,6 +1,6 @@
 ---
 status: active
-progress: 70
+progress: 92
 ---
 
 # SkiTunes
@@ -84,26 +84,25 @@ stack and module layout.
 - [x] Write the missing reset_password_request.html and reset_password.html templates
 - [x] Replace the placeholder your-email@gmail.com reset sender in auth/views.py
 - [x] Fix the inverted year-range comparison in findmovie — no range search ever returns results
-- [ ] Add @login_required to /correct_entry so anonymous visitors cannot trigger email
-- [ ] Fix the ski_type, location and video_link correction diffs that all interpolate orig_song_name
+- [x] Add @login_required to /correct_entry so anonymous visitors cannot trigger email
+- [x] Fix the ski_type, location and video_link correction diffs that all interpolate orig_song_name
 - [x] Get-or-create Movie on insert instead of creating a duplicate row for every song
 - [x] Clean up the duplicate Movie rows already in the database
-- [ ] Delete the orphaned Movie row when delete_entry removes its last song
-- [ ] Remove the duplicate /health route — metrics/views.py is shadowed by main/views.py
-- [ ] Either register the logs blueprint behind auth or delete the dead /Reports routes
+- [x] Delete the orphaned Movie row when delete_entry removes its last song
+- [x] Remove the duplicate /health route — metrics/views.py is shadowed by main/views.py
+- [x] Either register the logs blueprint behind auth or delete the dead /Reports routes
 - [x] Collapse the triplicated findmovie iPhone, Android and desktop branches into one
-- [ ] Replace the four hardcoded admin allowlists with an is_admin column and a decorator
-- [ ] Move the hardcoded NickCo7@gmail.com contact address into config
+- [x] Replace the four hardcoded admin allowlists with an is_admin column and a decorator
+- [x] Move the hardcoded NickCo7@gmail.com contact address into config
 - [x] Paginate the filter and search routes, which still load every match at once
 - [x] Run gunicorn in the container instead of the Flask development server
-- [ ] Run flask db upgrade on deploy via a Helm hook or init container
-- [ ] Fix rollout.yaml reading .Values.replicaCount instead of .Values.webapp.replicaCount
+- [x] Run flask db upgrade on deploy via a Helm hook or init container
+- [x] Fix rollout.yaml reading .Values.replicaCount instead of .Values.webapp.replicaCount
 - [x] Delete build_image.yaml, which duplicates every build and pushes to a stale repo
-- [ ] Pin dependency versions in requirements.txt
-- [ ] Add a test suite — CI only checks that the app imports
-- [ ] Remove esos copy.yaml, tracked .DS_Store files and the committed CSV and JSON data dumps
-- [ ] Add a donation link
-- [ ] Add a contribute page
+- [x] Pin dependency versions in requirements.txt
+- [x] Add a test suite — CI only checks that the app imports
+- [x] Remove esos copy.yaml, tracked .DS_Store files and the committed CSV and JSON data dumps
+- [x] Add a contribute page
 - [ ] Fix data the original CSV import mangled: locations split on commas ("\"Cordova"), segment names like "Intro" in ski_type, and skier names in the wrong column
-- [ ] Add a Postgres driver check to CI so a missing driver fails the build, not the pod
+- [x] Add a Postgres driver check to CI so a missing driver fails the build, not the pod
 - [ ] Point skimoviesongs.com at the Argo deployment and retire the Oracle VM

@@ -19,6 +19,7 @@ spec:
       labels:
         app: {{ .Values.webapp.name }}
     spec:
+      {{- include "skitunes.migrate" . | nindent 6 }}
       containers:
       - name: {{ .Values.webapp.name }}
         env:

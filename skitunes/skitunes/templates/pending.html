@@ -86,7 +86,7 @@
                             </form>
                         {% endif %}
 
-                        {% if current_user.email in admin_emails %}
+                        {% if current_user.is_admin %}
                         &nbsp;
                         <form method="POST" action="{{ url_for('approve_entry', entry_id=entry.id) }}" style="display:inline;">
                             {{ action_form.hidden_tag() }}

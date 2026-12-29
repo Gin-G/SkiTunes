@@ -49,8 +49,6 @@ skitunes/skitunes/spotify/        Movie + ski_movie_song_info models, Spotify AP
 skitunes/skitunes/account/        User model
 skitunes/skitunes/crowd/          PendingEntry + EntryVote, suggest/vote/approve queue
 skitunes/skitunes/imports/        CSV bulk import, template download, manual entry
-skitunes/skitunes/metrics/        health check
-skitunes/skitunes/logs/           report viewer (not currently registered)
 skitunes/migrations/              Alembic
 helm-chart/                       rollout, CNPG cluster, ExternalSecret, ingress, services
 ```

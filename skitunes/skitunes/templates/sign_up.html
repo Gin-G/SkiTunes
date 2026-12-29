@@ -25,13 +25,9 @@
     <body>
         <div id="header"></div>
         <div id="navbar"></div>
-        <h1>
-            RESTRICTRED
-        </h1>
-        At this moment this functionality is only for authorized users.<br>
-        We will be opening up registration to the general public in the future<br>
-        Thanks!<br>
-        The Ski Movie Songs team
+        <h1>Please sign in</h1>
+        <p>You need an account for this page. <a href="{{ url_for('login_local') }}">Sign in</a> or
+        <a href="{{ url_for('register') }}">create an account</a>.</p>
     </body>
     </head>
 </html>

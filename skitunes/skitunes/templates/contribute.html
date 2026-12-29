@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="signup-bubble">
+    <h1>Contribute</h1>
+    <p>SkiTunes grows when people who know the films fill in the gaps. You need a free account for both of these.</p>
+    <h3>Add a missing song</h3>
+    <p><a href="{{ url_for('suggest_entry') }}">Suggest an entry</a>. It joins the catalog once 5 other people confirm it or an admin approves it.</p>
+    <h3>Confirm other people's songs</h3>
+    <p>Recognize something in the <a href="{{ url_for('pending_entries') }}">pending list</a>? Confirm it.</p>
+    <h3>Fix a mistake</h3>
+    <p><a href="{{ url_for('search') }}">Find the song</a> in the full table and use its Correction link. We check each one by hand.</p>
+</div>
+{% endblock %}

@@ -24,6 +24,8 @@ class User(db.Model, UserMixin):
     email = db.Column('Email', db.String(100), unique=True)
     profile_pic = db.Column('Picture', db.String(100))
     pwd = db.Column(db.String(300), nullable=False)
+    is_admin = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    can_import = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
 
     def get_id(self):
         return self.user_id

@@ -3,11 +3,10 @@ from flask_login import login_required, current_user
 from sqlalchemy.exc import IntegrityError
 
 from skitunes import app, db
+from skitunes.auth.admin import admin_required
 from skitunes.spotify.models import Movie, ski_movie_song_info
 from skitunes.crowd.models import PendingEntry, EntryVote, APPROVAL_THRESHOLD
 from skitunes.crowd.forms import SuggestEntryForm, ActionForm
-
-ADMIN_EMAILS = {'nickco7@gmail.com', 'sgmorgan16@gmail.com'}
 
 
 def _promote_entry(entry):
@@ -81,7 +80,6 @@ def pending_entries():
         user_has_voted=user_has_voted,
         is_submitter=is_submitter,
         action_form=action_form,
-        admin_emails=ADMIN_EMAILS,
         threshold=APPROVAL_THRESHOLD
     )
 
@@ -115,11 +113,8 @@ def vote_entry(entry_id):
 
 
 @app.route('/skitunes/pending/<int:entry_id>/approve', methods=['POST'])
-@login_required
+@admin_required
 def approve_entry(entry_id):
-    if current_user.email not in ADMIN_EMAILS:
-        flash('Unauthorized access.')
-        return redirect(url_for('home'))
     entry = PendingEntry.query.get_or_404(entry_id)
     _promote_entry(entry)
     flash('Entry approved and added to the database.')
@@ -127,11 +122,8 @@ def approve_entry(entry_id):
 
 
 @app.route('/skitunes/pending/<int:entry_id>/reject', methods=['POST'])
-@login_required
+@admin_required
 def reject_entry(entry_id):
-    if current_user.email not in ADMIN_EMAILS:
-        flash('Unauthorized access.')
-        return redirect(url_for('home'))
     entry = PendingEntry.query.get_or_404(entry_id)
     db.session.delete(entry)
     db.session.commit()

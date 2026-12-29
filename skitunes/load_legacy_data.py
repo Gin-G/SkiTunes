@@ -20,6 +20,9 @@ What it fixes compared with the old migrate_data.py:
   * The CSV header row that was imported as data is skipped.
   * Spotify links lose the "?si=" tracking suffix.
 
+SkiMovieSongs.csv is no longer in the working tree; get it with
+    git show 5343d3f:skitunes/SkiMovieSongs.csv > SkiMovieSongs.csv
+
 Refuses to run if the target already has songs, so it can't double-insert.
 """
 import argparse

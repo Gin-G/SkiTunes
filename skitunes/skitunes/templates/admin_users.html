@@ -38,7 +38,7 @@
 
 <div class="container">
     <h1>Registered Users</h1>
-    {% if current_user.email in ['nickco7@gmail.com', 'sgmorgan16@gmail.com'] %}
+    {% if current_user.is_admin %}
         <table class="table-wrapper">
             <thead>
                 <tr>
