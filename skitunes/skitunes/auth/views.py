@@ -186,31 +186,24 @@ def reset_password_request():
     form = PasswordResetRequestForm()
     if form.validate_on_submit():
         user = User.query.filter_by(email=form.email.data).first()
-        
         if user:
-            # Generate reset token
-            reset_token = user.generate_reset_token()
-            
-            # Send reset email
-            reset_url = url_for('reset_password', token=reset_token, _external=True)
-            
-            msg = Message('Password Reset Request',
-                          sender='your-email@gmail.com',  # Your email
-                          recipients=[user.email])
-            msg.body = f'''To reset your password, visit the following link:
-{reset_url}
+            path = url_for('reset_password', token=user.generate_reset_token())
+            base = app.config['PUBLIC_URL'] or request.url_root.rstrip('/')
+            msg = Message('Reset your SkiTunes password', recipients=[user.email])
+            msg.body = f'''To choose a new SkiTunes password, open this link within an hour:
 
-If you did not make this request, simply ignore this email and no changes will be made.
+{base}{path}
+
+If you didn't ask for this, ignore this email and nothing will change.
 '''
-            
             try:
                 mail.send(msg)
-                flash('An email has been sent with instructions to reset your password.', 'info')
-            except Exception as e:
-                flash('Failed to send reset email. Please try again later.', 'danger')
-        else:
-            flash('No account found with that email.', 'warning')
-    
+            except Exception:
+                app.logger.exception('Password reset email failed')
+        # Same answer either way, so this page can't reveal who has an account.
+        flash('If that email has an account, a reset link is on its way.', 'info')
+        return redirect(url_for('login_local'))
+
     return render_template('reset_password_request.html', form=form)
 
 @app.route('/reset_password/<token>', methods=['GET', 'POST'])
@@ -229,10 +222,7 @@ def reset_password(token):
     form = PasswordResetForm()
     if form.validate_on_submit():
         # Update the user's password
-        user.pwd = bcrypt.generate_password_hash(form.password.data).decode('utf-8')
-        # Clear the reset token
-        user.reset_token = None
-        user.reset_token_expiration = None
+        user.set_password(form.password.data)
         db.session.commit()
         
         flash('Your password has been updated! You can now log in.', 'success')

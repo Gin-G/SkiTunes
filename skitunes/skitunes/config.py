@@ -4,6 +4,8 @@ import os
 SECRET_KEY = os.environ.get('FLASK_SECRET')
 
 SQLALCHEMY_DATABASE_URI = os.environ.get('DATABASE_URL', 'sqlite:///skitunes.db')
+# Base for links in emails. Unset in dev, where the request's own host is used.
+PUBLIC_URL = os.environ.get('PUBLIC_URL', '').rstrip('/')
 SQLALCHEMY_TRACK_MODIFICATIONS = False 
 
 MAIL_SERVER = 'smtp.gmail.com'

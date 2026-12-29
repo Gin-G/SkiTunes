@@ -100,7 +100,7 @@ flask run
 - `rollout.yaml` reads `.Values.replicaCount` (unset) rather than `.Values.webapp.replicaCount`. `webapp-deployment.yaml` also renders a plain Deployment with the same labels as the Rollout.
 - `helm-chart/templates/esos copy.yaml` is a stray duplicate ExternalSecret.
 - `FLASK_DEBUG` defaults to `1`, which also sets `OAUTHLIB_INSECURE_TRANSPORT=1`; prod must set `FLASK_DEBUG=0`.
-- Password reset is broken (missing token methods, columns, templates, bcrypt import); see IDEA.md.
+- Password-reset links are signed, not stored: `User.generate_reset_token()` needs no columns. They last an hour, and changing the password or `FLASK_SECRET` voids them.
 
 ## Other docs
 

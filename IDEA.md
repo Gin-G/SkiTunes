@@ -79,11 +79,10 @@ stack and module layout.
 - [x] Move the build off the ARC runner to ubuntu-latest with GHA-cached buildx
 - [x] Block the shared password every Google account was created with, which let anyone sign in as an admin
 - [x] Make edit, delete and bulk import admin-only on the server
-- [ ] Implement User.generate_reset_token and verify_reset_token — password reset 500s without them
-- [ ] Add reset_token and reset_token_expiration columns to User, with a migration
-- [ ] Import bcrypt in auth/views.py so reset_password stops raising NameError
-- [ ] Write the missing reset_password_request.html and reset_password.html templates
-- [ ] Replace the placeholder your-email@gmail.com reset sender in auth/views.py
+- [x] Implement User.generate_reset_token and verify_reset_token — password reset 500s without them
+- [x] Import bcrypt in auth/views.py so reset_password stops raising NameError
+- [x] Write the missing reset_password_request.html and reset_password.html templates
+- [x] Replace the placeholder your-email@gmail.com reset sender in auth/views.py
 - [x] Fix the inverted year-range comparison in findmovie — no range search ever returns results
 - [ ] Add @login_required to /correct_entry so anonymous visitors cannot trigger email
 - [ ] Fix the ski_type, location and video_link correction diffs that all interpolate orig_song_name
